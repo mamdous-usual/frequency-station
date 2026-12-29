@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#110d09">
+  <meta name="description" content="Frequency Station: a virtual radio tuner and spectrum explorer. A software simulation for learning about radio frequencies, modulation and audio spectra.">
+  <title>Frequency Station</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23110d09'/%3E%3Cpath d='M5 21h22M9 21v-4M13 21v-7M17 21v-10M21 21v-5M25 21v-3' stroke='%23ffb54a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div id="mic-banner" class="mic-banner" role="status" hidden>
+    <span class="rec-dot" aria-hidden="true"></span>
+    <strong>Microphone is live.</strong>
+    <span class="mic-banner-text">Audio is analysed in your browser only. It is not recorded or sent anywhere.</span>
+    <button type="button" class="btn btn-danger btn-small" id="mic-banner-stop">Stop microphone</button>
+  </div>
+
+  <header class="masthead">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="1" y="1" width="46" height="46" rx="11" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M9 32h30" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <path d="M14 32V24M19 32V16M24 32V10M29 32V19M34 32V26" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <p class="eyebrow">Station No. 4</p>
+        <h1>Frequency Station</h1>
+      </div>
+    </div>
+    <p class="tagline">Tune a vintage-style receiver, then look inside the sound.</p>
+    <div class="mode-switch" role="radiogroup" aria-label="Mode">
+      <button type="button" role="radio" id="mode-receiver" aria-checked="true" class="mode-btn is-active">
+        <span class="mode-title">Receiver</span><span class="mode-sub">simulated radio</span>
+      </button>
+      <button type="button" role="radio" id="mode-analyzer" aria-checked="false" class="mode-btn">
+        <span class="mode-title">Analyzer</span><span class="mode-sub">microphone &amp; test tone</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="disclaimer" role="note">
+    <span class="badge badge-sim">Simulation</span>
+    <p><strong>This is not a real radio.</strong> It cannot receive real broadcasts. Stations in Receiver mode are fictional and their sound is generated in your browser. Analyzer mode measures your microphone or a built-in test tone.</p>
+  </div>
+
+  <main id="main">
+    <!-- ========== RECEIVER ========== -->
+    <section id="receiver-panel" class="card cabinet" aria-labelledby="receiver-h">
+      <div class="card-head">
+        <h2 id="receiver-h">Tuner</h2>
+        <span class="badge badge-sim" title="All stations and audio in this mode are generated">Simulated</span>
+      </div>
+
+      <div id="dial" class="dial" role="slider" tabindex="0" aria-label="Tuning dial"
+           aria-orientation="horizontal" aria-describedby="dial-help">
+        <canvas id="dial-canvas" aria-hidden="true"></canvas>
+      </div>
+      <p id="dial-help" class="hint">Drag the dial or the knob, scroll over it, or use the arrow keys (Shift = fine, Page Up/Down = coarse, Home/End = band edges).</p>
+
+      <div class="readout-row">
+        <div class="readout" aria-live="off">
+          <output id="freq-value" class="readout-value">—</output>
+          <span id="freq-unit" class="readout-unit">MHz</span>
+        </div>
+        <dl class="facts">
+          <div><dt>Band</dt><dd id="fact-band">—</dd></div>
+          <div><dt>Mode</dt><dd id="fact-mod">—</dd></div>
+          <div><dt>Wavelength</dt><dd id="fact-wave">—</dd></div>
+          <div><dt>Station</dt><dd id="fact-station">—</dd></div>
+        </dl>
+      </div>
+
+      <div class="controls-row">
+        <div class="step-group" role="group" aria-label="Step tuning">
+          <button type="button" class="btn btn-icon" id="step-coarse-down" aria-label="Down, coarse step" title="Coarse down (Page Down)">◀◀</button>
+          <button type="button" class="btn btn-icon" id="step-down" aria-label="Down one step" title="Down one step (←)">◀</button>
+          <button type="button" class="btn btn-icon" id="step-up" aria-label="Up one step" title="Up one step (→)">▶</button>
+          <button type="button" class="btn btn-icon" id="step-coarse-up" aria-label="Up, coarse step" title="Coarse up (Page Up)">▶▶</button>
+        </div>
+
+        <div class="knob-wrap">
+          <div id="knob" class="knob" aria-hidden="true">
+            <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" class="knob-body"/><circle cx="50" cy="50" r="36" class="knob-face"/><g id="knob-rotor"><path d="M50 12v20" class="knob-mark"/></g></svg>
+          </div>
+          <span class="knob-label">TUNING</span>
+        </div>
+
+        <div class="meter-wrap">
+          <canvas id="meter-canvas" class="meter" role="img" aria-label="Signal strength meter"></canvas>
+          <p id="meter-text" class="meter-text">No signal</p>
+        </div>
+      </div>
+
+      <div class="power-row">
+        <button type="button" class="btn btn-primary" id="power-btn" aria-pressed="false"><span class="lamp" id="power-lamp"></span><span id="power-label">Power on audio</span></button>
+        <label class="slider-field"><span>Volume</span>
+          <input type="range" id="volume" min="0" max="100" value="30" aria-describedby="volume-help">
+          <output id="volume-out">30%</output>
+        </label>
+      </div>
+      <p id="volume-help" class="hint">Sound starts only when you press Power. Volume starts low and is limited.</p>
+
+      <form id="goto-form" class="goto" novalidate>
+        <label for="goto-input">Go to frequency</label>
+        <div class="goto-row">
+          <input id="goto-input" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 95.7 MHz or 1010 kHz" aria-describedby="goto-msg">
+          <button type="submit" class="btn">Tune</button>
+        </div>
+        <p id="goto-msg" class="field-msg" role="alert"></p>
+      </form>
+
+      <div class="action-row">
+        <button type="button" class="btn btn-small" id="copy-tuning">Copy tuning</button>
+        <button type="button" class="btn btn-small" id="copy-link">Copy share link</button>
+        <button type="button" class="btn btn-small" id="reset-receiver">Reset receiver</button>
+      </div>
+    </section>
+
+    <!-- ========== ANALYZER ========== -->
+    <section id="analyzer-panel" class="card cabinet" aria-labelledby="analyzer-h" hidden>
+      <div class="card-head">
+        <h2 id="analyzer-h">Analyzer input</h2>
+        <span id="analyzer-badge" class="badge badge-gen">Generated</span>
+      </div>
+
+      <div class="seg" role="radiogroup" aria-label="Audio source">
+        <button type="button" role="radio" id="src-tone" aria-checked="true" class="seg-btn is-active">Test tone</button>
+        <button type="button" role="radio" id="src-mic" aria-checked="false" class="seg-btn">Microphone</button>
+      </div>
+
+      <div id="tone-controls" class="tone-controls">
+        <div class="grid-2">
+          <label class="field"><span>Waveform</span>
+            <select id="tone-wave">
+              <option value="sine">Sine</option>
+              <option value="square">Square</option>
+              <option value="triangle">Triangle</option>
+              <option value="sawtooth">Sawtooth</option>
+              <option value="noise">White noise</option>
+            </select>
+          </label>
+          <label class="field"><span>Level</span>
+            <input type="range" id="tone-level" min="0" max="100" value="50">
+          </label>
+        </div>
+        <label class="slider-field"><span>Frequency A</span>
+          <input type="range" id="tone-a" min="0" max="1000" value="447" aria-describedby="tone-a-out">
+          <output id="tone-a-out">440 Hz</output>
+        </label>
+        <label class="check"><input type="checkbox" id="tone-second"> Second tone</label>
+        <label class="slider-field" id="tone-b-field"><span>Frequency B</span>
+          <input type="range" id="tone-b" min="0" max="1000" value="400" disabled>
+          <output id="tone-b-out">660 Hz</output>
+        </label>
+        <label class="check"><input type="checkbox" id="tone-hear" checked> Hear the tone through speakers</label>
+        <label class="slider-field"><span>Volume</span>
+          <input type="range" id="volume-a" min="0" max="100" value="30">
+          <output id="volume-a-out">30%</output>
+        </label>
+        <div class="action-row">
+          <button type="button" class="btn btn-primary" id="tone-toggle"><span class="lamp"></span><span>Start tone</span></button>
+        </div>
+      </div>
+
+      <div id="mic-controls" class="mic-controls" hidden>
+        <p>The microphone is used only to draw the spectrum. It is never played back, recorded or uploaded. Your browser will ask for permission when you press Start.</p>
+        <div class="action-row">
+          <button type="button" class="btn btn-primary" id="mic-start"><span class="lamp"></span><span>Start microphone</span></button>
+          <button type="button" class="btn btn-danger" id="mic-stop" disabled>Stop microphone</button>
+        </div>
+        <p id="mic-status" class="status-line" role="status">Microphone is off.</p>
+        <p id="mic-error" class="error-box" role="alert" hidden></p>
+      </div>
+
+      <div class="meter-wrap meter-wide">
+        <canvas id="meter-canvas-a" class="meter" role="img" aria-label="Input level meter"></canvas>
+        <p id="meter-text-a" class="meter-text">No input</p>
+      </div>
+    </section>
+
+    <!-- ========== BANDS ========== -->
+    <section id="bands-panel" class="card" aria-labelledby="bands-h">
+      <div class="card-head"><h2 id="bands-h">Bands &amp; presets</h2></div>
+      <div id="group-tabs" class="chips" role="group" aria-label="Band groups"></div>
+      <div id="band-chips" class="chips chips-bands" role="group" aria-label="Bands"></div>
+      <div class="band-info" aria-live="polite">
+        <h3 id="band-name">—</h3>
+        <p id="band-range" class="band-range"></p>
+        <p id="band-summary"></p>
+        <h4>Typical uses</h4>
+        <ul id="band-uses" class="plain-list"></ul>
+        <h4>Regional and context notes</h4>
+        <p id="band-region"></p>
+        <h4>How signals travel</h4>
+        <p id="band-prop"></p>
+      </div>
+      <div id="landmarks-wrap">
+        <h4>Landmark frequencies</h4>
+        <ul id="landmarks" class="preset-list"></ul>
+      </div>
+      <div>
+        <h4>Simulated stations <span class="badge badge-sim">fictional</span></h4>
+        <ul id="stations" class="preset-list"></ul>
+      </div>
+    </section>
+
+    <!-- ========== SPECTRUM ========== -->
+    <section id="spectrum-panel" class="card" aria-labelledby="spectrum-h">
+      <div class="card-head">
+        <h2 id="spectrum-h">Spectrum</h2>
+        <span id="spectrum-badge" class="badge badge-sim">Simulated</span>
+      </div>
+
+      <div id="rf-block">
+        <h3 class="sub-h">RF band view <span class="muted">(computed from the simulation, not measured)</span></h3>
+        <canvas id="rf-canvas" class="plot plot-rf" role="img" aria-label="Simulated radio-frequency spectrum of the selected band with the tuned frequency marked. Click to tune."></canvas>
+        <p class="hint">Peaks are the fictional stations. The vertical line is your tuned frequency; click the plot to move it.</p>
+      </div>
+
+      <h3 class="sub-h">Audio spectrum <span id="audio-source-note" class="muted"></span></h3>
+      <div class="plot-wrap">
+        <canvas id="spec-canvas" class="plot plot-spec" role="img" aria-label="Audio spectrum: level in decibels against frequency in hertz"></canvas>
+        <p id="spec-empty" class="plot-empty">No audio yet.</p>
+      </div>
+      <div class="spec-readouts" aria-live="off">
+        <span>Peak: <strong id="peak-readout">—</strong></span>
+        <span>Cursor: <strong id="cursor-readout">hover the plot</strong></span>
+      </div>
+
+      <h3 class="sub-h">Waterfall <span class="muted">(newest at the top; brighter = louder)</span></h3>
+      <canvas id="wf-canvas" class="plot plot-wf" role="img" aria-label="Waterfall: the audio spectrum over the last few seconds"></canvas>
+
+      <div class="action-row spec-controls">
+        <div class="seg seg-small" role="radiogroup" aria-label="Frequency axis">
+          <button type="button" role="radio" id="axis-log" aria-checked="true" class="seg-btn is-active">Log</button>
+          <button type="button" role="radio" id="axis-lin" aria-checked="false" class="seg-btn">Linear</button>
+        </div>
+        <label class="field field-inline"><span>Range</span>
+          <select id="axis-max">
+            <option value="20000">20 Hz – 20 kHz</option>
+            <option value="8000">20 Hz – 8 kHz</option>
+            <option value="4000">20 Hz – 4 kHz</option>
+            <option value="2000">20 Hz – 2 kHz</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-small" id="freeze-btn" aria-pressed="false">Freeze</button>
+        <button type="button" class="btn btn-small" id="snapshot-btn">Save PNG</button>
+      </div>
+    </section>
+
+    <!-- ========== EXPERIMENTS ========== -->
+    <section id="experiments-panel" class="card" aria-labelledby="exp-h">
+      <div class="card-head"><h2 id="exp-h">Guided experiments</h2></div>
+      <p class="hint">Each one sets up the tool for you. Nothing starts playing, and the microphone never starts, until you press its button.</p>
+      <ol id="exp-list" class="exp-list"></ol>
+    </section>
+
+    <!-- ========== MODULATION ========== -->
+    <section id="modulation-panel" class="card" aria-labelledby="mod-h">
+      <div class="card-head"><h2 id="mod-h">Modulation, conceptually</h2><span class="badge badge-sim">Illustration</span></div>
+      <p>Radio carries sound by changing a fast, steady wave called the <em>carrier</em>. AM changes its height; FM changes its frequency.</p>
+      <div class="seg seg-small" role="radiogroup" aria-label="Modulation type">
+        <button type="button" role="radio" id="mod-am" aria-checked="true" class="seg-btn is-active">AM</button>
+        <button type="button" role="radio" id="mod-fm" aria-checked="false" class="seg-btn">FM</button>
+      </div>
+      <canvas id="mod-canvas" class="plot plot-mod" role="img" aria-label="Three traces: the audio message, the carrier, and the modulated signal"></canvas>
+      <div class="grid-2">
+        <label class="slider-field"><span>Message pitch</span>
+          <input type="range" id="mod-pitch" min="1" max="6" step="1" value="2">
+          <output id="mod-pitch-out">2 cycles</output>
+        </label>
+        <label class="slider-field"><span id="mod-depth-label">Depth (m)</span>
+          <input type="range" id="mod-depth" min="0" max="150" value="60">
+          <output id="mod-depth-out">60%</output>
+        </label>
+      </div>
+      <label class="check"><input type="checkbox" id="mod-anim" checked> Animate</label>
+      <p id="mod-explain" class="callout"></p>
+      <p class="hint">Not to scale: this carrier makes about 40 cycles per window. A real FM carrier makes about 100 million per second.</p>
+    </section>
+
+    <!-- ========== GUIDE ========== -->
+    <section id="guide-panel" class="card" aria-labelledby="guide-h">
+      <div class="card-head"><h2 id="guide-h">Radio-frequency guide</h2></div>
+      <div id="guide"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Frequency Station is a software simulation for learning. It receives no real radio signals and sends nothing to any server. Preferences are saved only in this browser.</p>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <noscript><p class="noscript">Frequency Station needs JavaScript to run.</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

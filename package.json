@@ -1,0 +1,12 @@
+{
+  "name": "frequency-station",
+  "version": "1.0.0",
+  "description": "A virtual radio tuning and spectrum exploration experience (software simulation).",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test tests/*.test.js"
+  },
+  "license": "MIT"
+}

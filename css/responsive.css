@@ -1,0 +1,48 @@
+/* Responsive adjustments. Mobile-first thinking: the grid collapses to one column. */
+
+@media (max-width: 1040px) {
+  .masthead { grid-template-columns: 1fr auto; }
+  .tagline { grid-column: 1 / -1; order: 3; }
+  #receiver-panel, #analyzer-panel, #bands-panel,
+  #experiments-panel, #modulation-panel { grid-column: 1 / -1; }
+}
+
+@media (max-width: 640px) {
+  body { font-size: 15.5px; }
+  .masthead { grid-template-columns: 1fr; padding-top: 1rem; }
+  .mode-switch { width: 100%; }
+  .mode-btn { flex: 1; }
+  h1 { font-size: 1.65rem; }
+  .card { padding: .95rem .9rem 1.1rem; }
+  .dial { height: 128px; }
+  .readout-row { grid-template-columns: 1fr; }
+  .readout { justify-self: start; }
+  .controls-row { grid-template-columns: 1fr auto; }
+  .step-group { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); }
+  .btn-icon { min-height: 2.9rem; }
+  .meter-wrap { grid-column: 1 / -1; grid-row: 3; }
+  .power-row { grid-template-columns: 1fr; }
+  .slider-field { grid-template-columns: 5.2rem 1fr 3.8rem; }
+  .grid-2 { grid-template-columns: 1fr; }
+  .plot-spec { height: 220px; }
+  .plot-rf { height: 150px; }
+  .plot-wf { height: 140px; }
+  .plot-mod { height: 240px; }
+  .goto-row { grid-template-columns: 1fr; }
+  .toast { bottom: .8rem; }
+  .disclaimer { flex-direction: column; gap: .4rem; }
+}
+
+@media (max-width: 380px) {
+  .facts { grid-template-columns: 1fr; }
+}
+
+@media (pointer: coarse) {
+  .btn, .chip, .seg-btn { min-height: 2.75rem; }
+  input[type="range"] { min-height: 2.2rem; }
+}
+
+@media print {
+  .mic-banner, .toast { display: none; }
+  body { background: #fff; color: #000; }
+}
